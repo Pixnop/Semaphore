@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build-test:
+    name: Build & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Cache Vintage Story server
+        id: cache-vs
+        uses: actions/cache@v4
+        with: { path: ~/vs, key: vs-server-linux-x64-1.22.2 }
+      - name: Download Vintage Story server (for API DLL references)
+        if: steps.cache-vs.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          curl -sSL --proto '=https' --proto-redir '=https' -o vs_server.tar.gz "https://cdn.vintagestory.at/gamefiles/stable/vs_server_linux-x64_1.22.2.tar.gz"
+          mkdir -p "$HOME/vs"
+          tar -xzf vs_server.tar.gz -C "$HOME/vs"
+      - name: Export VINTAGE_STORY
+        run: |
+          set -e
+          DLL_DIR="$(dirname "$(find "$HOME/vs" -name VintagestoryAPI.dll | head -1)")"
+          echo "VINTAGE_STORY=$DLL_DIR" >> "$GITHUB_ENV"
+          echo "Resolved VINTAGE_STORY=$DLL_DIR"
+      - name: Build
+        run: dotnet build Semaphore.slnx -c Release
+      - name: Unit tests
+        run: |
+          dotnet test tests/Semaphore.Pure.Tests \
+            -c Release \
+            --no-build \
+            --logger "trx;LogFileName=pure-tests.trx" \
+            --results-directory TestResults
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pure-tests-trx, path: TestResults/pure-tests.trx }

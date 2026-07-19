@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Semaphore</AssemblyName>
+    <RootNamespace>Semaphore</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI">
+      <HintPath>$(VINTAGE_STORY)\VintagestoryAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!--
+      Manifold is consumed as the published NuGet package, not a ProjectReference:
+      this repo is standalone and dogfoods Manifold's public API surface.
+      ExcludeAssets=runtime keeps Manifold.dll out of Semaphore's build output / mod zip;
+      at runtime the Manifold mod (see modinfo.json dependencies) provides it.
+    -->
+    <PackageReference Include="Pixnop.Manifold" Version="0.4.1">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="modinfo.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!--
+    Builds the Mod DB release zip (dll + modinfo, no game or Manifold dlls).
+    Usage: dotnet build src/Semaphore/Semaphore.csproj -c Release -t:PackMod
+    Output: release/Semaphore-<version>.zip at the repo root (same naming as published releases).
+    modicon.png joins ModZipFile once the logo exists.
+  -->
+  <Target Name="PackMod" DependsOnTargets="Build">
+    <PropertyGroup>
+      <ModStageDir>$(BaseIntermediateOutputPath)modzip/</ModStageDir>
+      <ModReleaseDir>$(MSBuildThisFileDirectory)../../release/</ModReleaseDir>
+      <ModZipPath>$(ModReleaseDir)Semaphore-$(Version).zip</ModZipPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <ModZipFile Include="$(TargetDir)Semaphore.dll" />
+      <ModZipFile Include="$(TargetDir)modinfo.json" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ModStageDir)" />
+    <Copy SourceFiles="@(ModZipFile)" DestinationFolder="$(ModStageDir)" />
+    <MakeDir Directories="$(ModReleaseDir)" />
+    <ZipDirectory SourceDirectory="$(ModStageDir)" DestinationFile="$(ModZipPath)" Overwrite="true" />
+    <Message Importance="high" Text="Packed mod zip: $(ModZipPath)" />
+  </Target>
+
+</Project>

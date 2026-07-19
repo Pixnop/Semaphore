@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Semaphore/Semaphore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Semaphore.Pure.Tests/Semaphore.Pure.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,14 @@
+{
+  "type": "code",
+  "modid": "semaphore",
+  "name": "Semaphore",
+  "version": "0.1.0",
+  "description": "Dimension-scoped chat for Manifold custom dimensions. Chat sent in a dimension stays in that dimension. Companion for Manifold.",
+  "authors": ["Pixnop"],
+  "side": "Server",
+  "requiredOnClient": false,
+  "dependencies": {
+    "game": "",
+    "manifold": "0.4.1"
+  }
+}
