@@ -1,0 +1,13 @@
+{
+  "type": "code",
+  "modid": "semaphorefixture",
+  "name": "Semaphore Atlas Fixture",
+  "version": "0.1.0",
+  "description": "Test fixture recording IServerEventAPI.PlayerChat occurrences for Semaphore's Atlas assumption scenarios.",
+  "authors": ["Pixnop"],
+  "side": "Server",
+  "dependencies": {
+    "game": "",
+    "manifold": ""
+  }
+}
