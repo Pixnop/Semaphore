@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS1591;SA0001;SA1600;SA1601;SA1602</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- The Manifold mod under test is the published release artifact, not a source build:
+         these scenarios pin the real runtime combination players install. -->
+    <ManifoldModVersion>0.4.2</ManifoldModVersion>
+    <ManifoldModZipUrl>https://github.com/Pixnop/Manifold/releases/download/v$(ManifoldModVersion)/Manifold-$(ManifoldModVersion).zip</ManifoldModZipUrl>
+    <ManifoldModZipCache>$(BaseIntermediateOutputPath)Manifold-$(ManifoldModVersion).zip</ManifoldModZipCache>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <!-- 2.9.3 to match the xunit.extensibility.execution 2.9.* pin of Pixnop.Atlas.XUnit 0.11.0. -->
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Pixnop.Atlas.XUnit" Version="0.11.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Private=true (default): the runner JITs scenario bodies that use game types
+         (BlockPos) before Atlas installs its AssemblyResolve hook, so the dll must
+         sit next to the test assembly. -->
+    <Reference Include="VintagestoryAPI">
+      <HintPath>$(VINTAGE_STORY)\VintagestoryAPI.dll</HintPath>
+    </Reference>
+    <!-- Mod under test staging: since Atlas 0.5 the AtlasMod sugar stages the fixture's
+         output folder as a folder mod natively (modinfo.json sits next to the built dll);
+         the Manifold release zip is staged by StageManifoldReleaseZip and declared via the
+         AtlasMods attribute (see AssemblyInfo.cs). Scenario code must NOT touch Manifold
+         types at runtime - the ModLoader loads its own copy of Manifold.dll (different
+         assembly identity, statics not shared); interact through world state, commands,
+         and ICoreServerAPI only. Only ONE AtlasMod ProjectReference: two of them building
+         into the same net10.0 output dir silently merge (known Atlas trap). -->
+    <ProjectReference Include="..\Semaphore.Scenarios.FixtureMod\Semaphore.Scenarios.FixtureMod.csproj">
+      <AtlasMod>true</AtlasMod>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!-- Downloads the published Manifold release zip once (cached under obj/) and stages
+       it next to the test assembly under a version-independent name; AssemblyInfo.cs
+       declares it to Atlas via [assembly: AtlasMods("atlas-mods/manifold.zip")]. -->
+  <Target Name="StageManifoldReleaseZip" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <DownloadFile SourceUrl="$(ManifoldModZipUrl)"
+                  DestinationFolder="$(BaseIntermediateOutputPath)"
+                  DestinationFileName="Manifold-$(ManifoldModVersion).zip"
+                  Condition="!Exists('$(ManifoldModZipCache)')" />
+    <Copy SourceFiles="$(ManifoldModZipCache)"
+          DestinationFiles="$(TargetDir)atlas-mods\manifold.zip"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

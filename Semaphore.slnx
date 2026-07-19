@@ -4,5 +4,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Semaphore.Pure.Tests/Semaphore.Pure.Tests.csproj" />
+    <Project Path="tests/Semaphore.Scenarios/Semaphore.Scenarios.csproj" />
+    <Project Path="tests/Semaphore.Scenarios.FixtureMod/Semaphore.Scenarios.FixtureMod.csproj" />
   </Folder>
 </Solution>
